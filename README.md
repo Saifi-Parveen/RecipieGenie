@@ -163,15 +163,15 @@ recipie/
 - Community recipe sharing
 - PDF export
 - Email sharing
+- status of Recipes
 
 ## 📝 License
 
-© 2025 RecipeGenie. All rights reserved.
+© 2026 RecipeGenie. All rights reserved.
 
 ---
 
 **Status**: ✅ Fully operational
-**Server**: Running at `http://127.0.0.1:8000`
 **Features**: 15+ major features implemented
 **UI**: Premium modern design with animations
 
