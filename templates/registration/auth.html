@@ -1,0 +1,286 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if is_login %}Login{% else %}Sign Up{% endif %} - RecipeGenie{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+    .auth-page {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 20px;
+    }
+
+    .auth-container {
+        width: 100%;
+        max-width: 450px;
+        margin: 80px auto 40px;
+    }
+
+    .auth-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .auth-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .auth-header h2 {
+        color: #1a202c;
+        font-size: 2rem;
+        margin-bottom: 10px;
+    }
+
+    .auth-header p {
+        color: #718096;
+    }
+
+    .input-group {
+        position: relative;
+        margin-bottom: 20px;
+    }
+
+    .input-icon {
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #a0aec0;
+    }
+
+    .auth-input {
+        width: 100%;
+        padding: 12px 12px 12px 45px;
+        border: 2px solid #e2e8f0;
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: all 0.3s;
+    }
+
+    .auth-input:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .auth-btn {
+        width: 100%;
+        padding: 14px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .auth-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+    }
+
+    .auth-toggle {
+        text-align: center;
+        margin-top: 25px;
+        color: #718096;
+    }
+
+    .toggle-link {
+        color: #667eea;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .auth-message {
+        padding: 12px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        text-align: center;
+        font-size: 0.9rem;
+    }
+
+    .auth-message.error {
+        background: #fff5f5;
+        color: #c53030;
+        border: 1px solid #feb2b2;
+    }
+
+    .auth-message.success {
+        background: #f0fff4;
+        color: #276749;
+        border: 1px solid #9ae6b4;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-container">
+        <div class="auth-card">
+            <!-- Login Form -->
+            <div class="auth-form" id="loginForm">
+                <div class="auth-header">
+                    <h2>Welcome Back</h2>
+                    <p>Login to your RecipeGenie account</p>
+                </div>
+
+                {% if messages %}
+                {% for message in messages %}
+                <div class="auth-message {% if message.tags == 'error' %}error{% else %}success{% endif %}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+                {% endif %}
+
+                <form method="POST" action="{% url 'login' %}" class="auth-form-content">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.GET.next }}">
+
+                    <div class="input-group">
+                        <i class="fas fa-user input-icon"></i>
+                        <input type="text" id="login-username" name="username" class="auth-input" placeholder="Username"
+                            required autocomplete="username">
+                    </div>
+
+                    <div class="input-group">
+                        <i class="fas fa-lock input-icon"></i>
+                        <input type="password" id="login-password" name="password" class="auth-input"
+                            placeholder="Password" required autocomplete="current-password">
+                    </div>
+
+                    <button type="submit" class="auth-btn">
+                        <span>Login</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </form>
+
+                <div class="auth-toggle">
+                    <p>Don't have an account? <a href="#" class="toggle-link" onclick="toggleForm(); return false;">Sign
+                            up</a></p>
+                </div>
+            </div>
+
+            <!-- Signup Form -->
+            <div class="auth-form" id="signupForm" style="display: none;">
+                <div class="auth-header">
+                    <h2>Create Account</h2>
+                    <p>Join RecipeGenie and save your favorite recipes</p>
+                </div>
+
+                {% if form and form.errors %}
+                <div class="auth-message error">
+                    {% for field, errors in form.errors.items %}
+                    {% for error in errors %}
+                    {{ error }}
+                    {% endfor %}
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <form method="POST" action="{% url 'register' %}" class="auth-form-content">
+                    {% csrf_token %}
+
+                    <div class="input-group">
+                        <i class="fas fa-user input-icon"></i>
+                        <input type="text" id="signup-username" name="username" class="auth-input"
+                            placeholder="Username" required autocomplete="username" maxlength="150"
+                            value="{% if form %}{{ form.username.value|default:'' }}{% endif %}">
+                    </div>
+                    {% if form.username.errors %}
+                    <div class="auth-message error">{{ form.username.errors.0 }}</div>
+                    {% endif %}
+
+                    <div class="input-group">
+                        <i class="fas fa-lock input-icon"></i>
+                        <input type="password" id="signup-password1" name="password1" class="auth-input"
+                            placeholder="Password" required autocomplete="new-password">
+                    </div>
+                    {% if form.password1.errors %}
+                    <div class="auth-message error">{{ form.password1.errors.0 }}</div>
+                    {% endif %}
+
+                    <div class="input-group">
+                        <i class="fas fa-lock input-icon"></i>
+                        <input type="password" id="signup-password2" name="password2" class="auth-input"
+                            placeholder="Confirm Password" required autocomplete="new-password">
+                    </div>
+                    {% if form.password2.errors %}
+                    <div class="auth-message error">{{ form.password2.errors.0 }}</div>
+                    {% endif %}
+
+                    <button type="submit" class="auth-btn">
+                        <span>Sign Up</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </form>
+
+                <div class="auth-toggle">
+                    <p>Already have an account? <a href="#" class="toggle-link"
+                            onclick="toggleForm(); return false;">Login</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function toggleForm() {
+        const loginForm = document.getElementById('loginForm');
+        const signupForm = document.getElementById('signupForm');
+
+        if (loginForm.style.display === 'none' || !loginForm.style.display) {
+            loginForm.style.opacity = '0';
+            loginForm.style.display = 'block';
+            signupForm.style.opacity = '0';
+            signupForm.style.display = 'none';
+
+            setTimeout(() => {
+                loginForm.style.transition = 'opacity 0.3s ease';
+                loginForm.style.opacity = '1';
+            }, 10);
+        } else {
+            loginForm.style.opacity = '0';
+            setTimeout(() => {
+                loginForm.style.display = 'none';
+                signupForm.style.display = 'block';
+                signupForm.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => {
+                    signupForm.style.opacity = '1';
+                }, 10);
+            }, 300);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const loginForm = document.getElementById('loginForm');
+        const signupForm = document.getElementById('signupForm');
+
+        {% if not is_login %}
+        loginForm.style.display = 'none';
+        signupForm.style.display = 'block';
+        signupForm.style.opacity = '1';
+        {% else %}
+        loginForm.style.display = 'block';
+        loginForm.style.opacity = '1';
+        signupForm.style.display = 'none';
+        {% endif %}
+    });
+</script>
+{% endblock %}

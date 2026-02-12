@@ -1,0 +1,323 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Create Recipe - RecipeGenie{% endblock %}
+
+{% block extra_css %}
+<style>
+    .create-recipe-container {
+        max-width: 900px;
+        margin: 80px auto 40px;
+        padding: 30px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .form-card {
+        background: white;
+        padding: 40px;
+        border-radius: 15px;
+    }
+
+    .form-card h1 {
+        color: #667eea;
+        margin-bottom: 30px;
+        font-size: 2rem;
+    }
+
+    .form-group {
+        margin-bottom: 25px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #333;
+    }
+
+    .form-group input,
+    .form-group textarea,
+    .form-group select {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.3s;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus,
+    .form-group select:focus {
+        border-color: #667eea;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+    }
+
+    .dynamic-section {
+        border: 2px dashed #e0e0e0;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+
+    .ingredient-row,
+    .instruction-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .ingredient-row input {
+        flex: 1;
+    }
+
+    .instruction-row {
+        align-items: flex-start;
+    }
+
+    .instruction-row .step-number {
+        background: #667eea;
+        color: white;
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-weight: bold;
+        flex-shrink: 0;
+    }
+
+    .instruction-row textarea {
+        flex: 1;
+        min-height: 80px;
+        resize: vertical;
+    }
+
+    .remove-btn {
+        background: #ff4757;
+        color: white;
+        border: none;
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 20px;
+        flex-shrink: 0;
+        transition: all 0.3s;
+    }
+
+    .remove-btn:hover {
+        background: #ff3838;
+        transform: scale(1.1);
+    }
+
+    .add-btn {
+        background: #667eea;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+
+    .add-btn:hover {
+        background: #5568d3;
+        transform: translateY(-2px);
+    }
+
+    .btn-submit {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 15px 40px;
+        border-radius: 10px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        width: 100%;
+        margin-top: 20px;
+        transition: all 0.3s;
+    }
+
+    .btn-submit:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+    }
+
+    #image-preview img {
+        max-width: 300px;
+        border-radius: 10px;
+        margin-top: 10px;
+    }
+
+    .success-message,
+    .error-message {
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        display: none;
+    }
+
+    .success-message {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+
+    .error-message {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="create-recipe-container">
+    <div class="form-card">
+        <h1>✨ Create Your Recipe</h1>
+
+        <div class="success-message" id="success-message"></div>
+        <div class="error-message" id="error-message"></div>
+
+        <form id="recipe-form" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <!-- Basic Info -->
+            <div class="form-group">
+                <label for="title">Recipe Title *</label>
+                <input type="text" id="title" name="title" required placeholder="e.g., Grandma's Famous Chocolate Cake">
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description *</label>
+                <textarea id="description" name="description" rows="3" required
+                    placeholder="Brief description of your recipe..."></textarea>
+            </div>
+
+            <!-- Ingredients -->
+            <div class="form-group">
+                <label>Ingredients *</label>
+                <div class="dynamic-section">
+                    <div id="ingredients-container">
+                        <div class="ingredient-row">
+                            <input type="text" placeholder="Ingredient name" class="ingredient-name" required>
+                            <input type="number" placeholder="Amount" class="ingredient-amount" step="0.01">
+                            <input type="text" placeholder="Unit (e.g., cups, grams)" class="ingredient-unit">
+                            <button type="button" class="remove-btn" onclick="removeIngredient(this)">×</button>
+                        </div>
+                    </div>
+                    <button type="button" class="add-btn" onclick="addIngredient()">+ Add Ingredient</button>
+                </div>
+            </div>
+
+            <!-- Instructions -->
+            <div class="form-group">
+                <label>Instructions *</label>
+                <div class="dynamic-section">
+                    <div id="instructions-container">
+                        <div class="instruction-row">
+                            <div class="step-number">1</div>
+                            <textarea placeholder="Describe this step in detail..." class="instruction-text"
+                                required></textarea>
+                            <button type="button" class="remove-btn" onclick="removeStep(this)">×</button>
+                        </div>
+                    </div>
+                    <button type="button" class="add-btn" onclick="addStep()">+ Add Step</button>
+                </div>
+            </div>
+
+            <!-- Recipe Details -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="prep_time">Prep Time (minutes)</label>
+                    <input type="number" id="prep_time" name="prep_time" min="0" placeholder="15">
+                </div>
+                <div class="form-group">
+                    <label for="cook_time">Cook Time (minutes)</label>
+                    <input type="number" id="cook_time" name="cook_time" min="0" placeholder="30">
+                </div>
+                <div class="form-group">
+                    <label for="servings">Servings</label>
+                    <input type="number" id="servings" name="servings" min="1" value="4">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category">
+                        <option value="">Select category</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}">{{ cat.display_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="cuisine">Cuisine</label>
+                    <select id="cuisine" name="cuisine">
+                        <option value="">Select cuisine</option>
+                        {% for cuisine in cuisines %}
+                        <option value="{{ cuisine.id }}">{{ cuisine.display_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="difficulty">Difficulty</label>
+                    <select id="difficulty" name="difficulty">
+                        <option value="easy">Easy</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="hard">Hard</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Image Upload -->
+            <div class="form-group">
+                <label for="image">Recipe Image</label>
+                <input type="file" id="image" name="image" accept="image/*">
+                <div id="image-preview"></div>
+            </div>
+
+            <!-- Nutritional Info (Optional) -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="calories">Calories (per serving)</label>
+                    <input type="number" id="calories" name="calories" min="0" placeholder="250">
+                </div>
+                <div class="form-group">
+                    <label for="protein">Protein (g)</label>
+                    <input type="number" id="protein" name="protein" min="0" placeholder="15">
+                </div>
+                <div class="form-group">
+                    <label for="carbs">Carbs (g)</label>
+                    <input type="number" id="carbs" name="carbs" min="0" placeholder="30">
+                </div>
+                <div class="form-group">
+                    <label for="fat">Fat (g)</label>
+                    <input type="number" id="fat" name="fat" min="0" placeholder="10">
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit">🚀 Submit Recipe for Review</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/recipe_form.js' %}"></script>
+{% endblock %}

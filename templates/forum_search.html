@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Search Forum - RecipeGenie{% endblock %}
+
+{% block extra_css %}
+<style>
+    .search-container {
+        max-width: 900px;
+        margin: 80px auto 40px;
+        padding: 20px;
+    }
+
+    .search-box {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+    }
+
+    .search-input {
+        width: 100%;
+        padding: 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 1.1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="search-container">
+    <div class="search-box">
+        <h1>🔍 Search Forum</h1>
+        <form method="get" style="margin-top: 20px;">
+            <input type="text" name="q" class="search-input" value="{{ query }}" placeholder="Search discussions...">
+            <button type="submit"
+                style="background: #667eea; color: white; padding: 12px 30px; border: none; border-radius: 8px; margin-top: 15px; cursor: pointer;">
+                Search
+            </button>
+        </form>
+    </div>
+
+    {% if query %}
+    <h2>Results for "{{ query }}"</h2>
+    {% for thread in threads %}
+    <a href="/forum/thread/{{ thread.id }}/"
+        style="display: block; background: white; padding: 20px; margin-bottom: 15px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); text-decoration: none; color: inherit;">
+        <h3>{{ thread.title }}</h3>
+        <p style="color: #666; font-size: 0.9rem;">
+            in {{ thread.category.name|striptags }} by {{ thread.user.username }} · {{ thread.replies_count }} replies
+        </p>
+    </a>
+    {% empty %}
+    <p style="text-align: center; color: #999; padding: 40px;">No threads found matching your search.</p>
+    {% endfor %}
+    {% endif %}
+</div>
+{% endblock %}

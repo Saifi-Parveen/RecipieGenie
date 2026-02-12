@@ -1,0 +1,499 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ user.username }}'s Kitchen - RecipeGenie{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 4rem 2rem;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .profile-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: url('data:image/svg+xml,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="40" fill="rgba(255,255,255,0.05)"/></svg>');
+        opacity: 0.1;
+    }
+
+    .profile-avatar {
+        width: 100px;
+        height: 100px;
+        background: white;
+        color: #667eea;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+        margin: 0 auto 1.5rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .stats-grid {
+        display: flex;
+        justify-content: center;
+        gap: 2rem;
+        margin-top: 2rem;
+        flex-wrap: wrap;
+    }
+
+    .stat-item {
+        background: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(10px);
+        padding: 1rem 2rem;
+        border-radius: 12px;
+        text-align: center;
+    }
+
+    .stat-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        display: block;
+    }
+
+    .stat-label {
+        font-size: 0.8rem;
+        opacity: 0.9;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .badges-section {
+        max-width: 1000px;
+        margin: -30px auto 40px;
+        background: white;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        position: relative;
+        z-index: 10;
+    }
+
+    .badges-scroll {
+        display: flex;
+        gap: 15px;
+        overflow-x: auto;
+        padding: 10px 0;
+        scrollbar-width: none;
+    }
+
+    .badge-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-width: 80px;
+        text-align: center;
+    }
+
+    .badge-icon {
+        font-size: 2.5rem;
+        margin-bottom: 5px;
+        filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1));
+    }
+
+    .badge-name {
+        font-size: 0.8rem;
+        color: #4b5563;
+        font-weight: 600;
+    }
+
+    .content-container {
+        max-width: 1200px;
+        margin: 40px auto;
+        padding: 0 20px;
+    }
+
+    .tabs {
+        display: flex;
+        justify-content: center;
+        gap: 20px;
+        margin-bottom: 30px;
+        border-bottom: 2px solid #e5e7eb;
+    }
+
+    .tab-btn {
+        background: none;
+        border: none;
+        padding: 15px 30px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #6b7280;
+        cursor: pointer;
+        border-bottom: 3px solid transparent;
+        margin-bottom: -2px;
+        transition: all 0.3s;
+    }
+
+    .tab-btn.active {
+        color: #667eea;
+        border-bottom-color: #667eea;
+    }
+
+    .tab-content {
+        display: none;
+        animation: fadeIn 0.3s ease;
+    }
+
+    .tab-content.active {
+        display: block;
+    }
+
+    .recipe-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 25px;
+    }
+
+    /* Recipe Card Styles (Reused) */
+    .recipe-card {
+        background: white;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s;
+        position: relative;
+    }
+
+    .recipe-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.2);
+    }
+
+    .recipe-card img {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+    }
+
+    .card-content {
+        padding: 20px;
+    }
+
+    .card-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 15px;
+    }
+
+    .btn-action {
+        flex: 1;
+        padding: 8px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .btn-edit {
+        background: #e0e7ff;
+        color: #4338ca;
+    }
+
+    .btn-edit:hover {
+        background: #c7d2fe;
+    }
+
+    .btn-delete {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .btn-delete:hover {
+        background: #fecaca;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .verification-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    }
+
+    .status-approved {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .status-pending {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .status-rejected {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-header">
+    <div class="profile-avatar">👨‍🍳</div>
+    <h1>{{ user.username }}</h1>
+    <p>Member since {{ user.date_joined|date:"F Y" }}</p>
+
+    <div class="stats-grid">
+        <div class="stat-item">
+            <span class="stat-value">{{ created_recipes|length }}</span>
+            <span class="stat-label">Recipes</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-value">{{ total_likes }}</span>
+            <span class="stat-label">Likes</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-value">{{ total_views }}</span>
+            <span class="stat-label">Views</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-value">{{ badges|length }}</span>
+            <span class="stat-label">Badges</span>
+        </div>
+    </div>
+</div>
+
+{% if badges %}
+<div class="badges-section">
+    <h3 style="margin-bottom: 15px;">🏆 Achievements</h3>
+    <div class="badges-scroll">
+        {% for badge in badges %}
+        <div class="badge-item" title="{{ badge.badge.description }}">
+            <div class="badge-icon">{{ badge.badge.icon }}</div>
+            <div class="badge-name">{{ badge.badge.name }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="content-container">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('my-recipes', this)">My Cookbook ({{ created_recipes|length }})</button>
+        <button class="tab-btn" onclick="switchTab('saved-recipes', this)">Saved Collection ({{ saved_recipes|length }})</button>
+    </div>
+
+    <!-- My Recipes Tab -->
+    <div id="my-recipes" class="tab-content active">
+        {% if created_recipes %}
+        <div class="recipe-grid">
+            {% for recipe in created_recipes %}
+            <div class="recipe-card" id="recipe-{{ recipe.id }}">
+                <div style="position: relative;">
+                    {% if recipe.image %}
+                    <img src="{{ recipe.image.url }}" alt="{{ recipe.title }}">
+                    {% else %}
+                    <img src="{% static 'images/placeholder-recipe.jpg' %}" alt="{{ recipe.title }}">
+                    {% endif %}
+
+                    <span class="verification-badge status-{{ recipe.verification_status }}">
+                        {{ recipe.verification_status|title }}
+                    </span>
+                </div>
+
+                <div class="card-content">
+                    <h3>{{ recipe.title }}</h3>
+                    <div style="color: #666; font-size: 0.9rem; margin: 10px 0;">
+                        <span>👁️ {{ recipe.views_count }}</span>
+                        <span style="margin-left: 10px;">❤️ {{ recipe.likes_count }}</span>
+                        <span style="margin-left: 10px;">💬 {{ recipe.comments_count }}</span>
+                    </div>
+
+                    <div class="card-actions">
+                        <a href="/user-recipe/{{ recipe.id }}/edit/" class="btn-action btn-edit"
+                            style="text-decoration: none; text-align: center;">✏️ Edit</a>
+                        <button class="btn-action btn-delete"
+                            onclick="deleteRecipe({{ recipe.id|stringformat:'d' }})">🗑️ Delete</button>
+                    </div>
+                    <a href="/user-recipe/{{ recipe.id }}/" class="btn-action"
+                        style="display: block; width: 100%; margin-top: 10px; background: #f3f4f6; text-decoration: none; text-align: center; color: #374151;">View
+                        Details</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 40px; color: #6b7280;">
+            <h2>👨‍🍳 Your kitchen is empty!</h2>
+            <p>Start creating your own recipes to share with the community.</p>
+            <a href="/create-recipe/" class="btn-nav"
+                style="display: inline-block; margin-top: 20px; background: #667eea; color: white;">Create
+                Recipe</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Saved Recipes Tab -->
+    <div id="saved-recipes" class="tab-content">
+        {% if saved_recipes %}
+        <div class="recipe-grid">
+            {% for saved in saved_recipes %}
+            <div class="recipe-card" id="saved-{{ saved.id }}">
+                {% if saved.recipe_data.image %}
+                <img src="{{ saved.recipe_data.image }}" alt="{{ saved.title }}">
+                {% endif %}
+                <div class="card-content">
+                    <h3>{{ saved.title }}</h3>
+                    <p style="color: #666; font-size: 0.9rem;">Saved {{ saved.created_at|date:"M d, Y" }}</p>
+                    <div class="card-actions">
+                        <button class="btn-action" style="background: var(--primary-gradient); color: white;"
+                            onclick="viewSavedRecipe({{ saved.id }})">View Details</button>
+                        <button class="btn-action btn-delete"
+                            onclick="removeSavedRecipe({{ saved.id }})">Remove</button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 40px;">
+            <p>No saved recipes yet. Go explore!</p>
+            <a href="/community/" style="color: #667eea;">Browse Community Recipes</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function switchTab(tabId, buttonEl) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+        document.getElementById(tabId).classList.add('active');
+        buttonEl.classList.add('active');
+    }
+
+    async function deleteRecipe(id) {
+        if (!confirm('Are you sure you want to delete this recipe? This cannot be undone.')) return;
+
+        const response = await fetch(`/user-recipe/${id}/delete/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCookie('csrftoken') }
+        });
+
+        if (response.ok) {
+            document.getElementById(`recipe-${id}`).remove();
+            // Optionally reload to update stats
+        }
+    }
+
+    async function removeSavedRecipe(id) {
+        if (!confirm('Remove from saved collection?')) return;
+
+        const response = await fetch(`/recipes/delete/${id}/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCookie('csrftoken') }
+        });
+
+        if (response.ok) {
+            document.getElementById(`saved-${id}`).remove();
+        }
+    }
+
+    async function viewSavedRecipe(id) {
+        try {
+            const response = await fetch(`/api/saved-recipes/${id}/`);
+            const data = await response.json();
+
+            if (data.success && data.recipe) {
+                showRecipeModal(data.recipe);
+            } else {
+                alert('Failed to load recipe details');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('An error occurred while fetching recipe details');
+        }
+    }
+
+    function showRecipeModal(recipe) {
+        const modal = document.createElement('div');
+        modal.className = 'modal-overlay';
+        modal.style.zIndex = '11000';
+
+        const ingredients = recipe.extendedIngredients ||
+            (recipe.ingredients ? recipe.ingredients.map(i => ({ original: `${i.amount} ${i.unit} ${i.name}` })) : []);
+
+        const instructions = recipe.analyzedInstructions && recipe.analyzedInstructions.length > 0
+            ? recipe.analyzedInstructions[0].steps.map(s => s.step)
+            : (recipe.instructions || []);
+
+        modal.innerHTML = `
+                <div class="modal-content" style="max-width: 600px;">
+                    <div class="modal-header">
+                        <h2>${recipe.title}</h2>
+                        <button onclick="this.closest('.modal-overlay').remove()" class="btn-close">&times;</button>
+                    </div>
+                    <div class="modal-body" style="max-height: 70vh; overflow-y: auto; text-align: left;">
+                        ${recipe.image ? `<img src="${recipe.image}" style="width: 100%; border-radius: 12px; margin-bottom: 1rem;">` : ''}
+                        
+                        <div class="recipe-info" style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                            ${recipe.readyInMinutes ? `<div class="info-item">⏱️ ${recipe.readyInMinutes} min</div>` : ''}
+                            ${recipe.servings ? `<div class="info-item">🍽️ ${recipe.servings} servings</div>` : ''}
+                        </div>
+
+                        <h3 style="margin-top: 1.5rem;">Ingredients</h3>
+                        <ul style="list-style: none; padding: 0;">
+                            ${ingredients.map(ing => `<li style="padding: 0.25rem 0; border-bottom: 1px dashed #eee;">• ${ing.original || ing.name}</li>`).join('')}
+                        </ul>
+                        
+                        ${instructions.length > 0 ? `
+                            <h3 style="margin-top: 1.5rem;">Instructions</h3>
+                            <ol style="padding-left: 1.2rem;">
+                                ${instructions.map(step => `<li style="margin-bottom: 0.5rem;">${step}</li>`).join('')}
+                            </ol>
+                        ` : ''}
+
+                        <div style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+                            ${recipe.sourceUrl ? `<button class="btn-primary" onclick="window.open('${recipe.sourceUrl}', '_blank')">Original Source</button>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        document.body.appendChild(modal);
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

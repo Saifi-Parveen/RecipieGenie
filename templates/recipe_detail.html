@@ -1,0 +1,390 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ recipe.title }} - RecipeGenie{% endblock %}
+
+{% block extra_css %}
+<style>
+    .recipe-detail {
+        max-width: 900px;
+        margin: 80px auto 40px;
+        padding: 20px;
+    }
+
+    .recipe-header {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+    }
+
+    .recipe-header img {
+        width: 100%;
+        height: 400px;
+        object-fit: cover;
+        border-radius: 10px;
+        margin-bottom: 20px;
+    }
+
+    .recipe-title {
+        font-size: 2.5rem;
+        color: #333;
+        margin-bottom: 10px;
+    }
+
+    .recipe-meta {
+        display: flex;
+        gap: 20px;
+        color: #666;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+
+    .recipe-actions {
+        display: flex;
+        gap: 15px;
+        margin-top: 20px;
+    }
+
+    .btn-action {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+
+    .btn-like {
+        background: #ff6b6b;
+        color: white;
+    }
+
+    .btn-like.liked {
+        background: #ee5a6f;
+    }
+
+    .recipe-content {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+    }
+
+    .ingredients-list,
+    .instructions-list {
+        list-style: none;
+        padding: 0;
+    }
+
+    .ingredients-list li {
+        padding: 10px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    .instructions-list li {
+        padding: 15px;
+        margin-bottom: 15px;
+        background: #f9f9f9;
+        border-radius: 8px;
+        border-left: 4px solid #667eea;
+    }
+
+    .comments-section {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .comment {
+        border-left: 3px solid #667eea;
+        padding: 15px;
+        margin-bottom: 15px;
+        background: #f9f9f9;
+        border-radius: 8px;
+    }
+
+    .comment.reply {
+        margin-left: 40px;
+        border-left-color: #999;
+    }
+
+    .comment-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }
+
+    .comment-author {
+        font-weight: 600;
+        color: #667eea;
+    }
+
+    .comment-time {
+        color: #999;
+        font-size: 0.9rem;
+    }
+
+    .comment-content {
+        margin-bottom: 10px;
+        color: #333;
+    }
+
+    .comment-actions {
+        display: flex;
+        gap: 15px;
+    }
+
+    .comment-actions button {
+        background: none;
+        border: none;
+        color: #667eea;
+        cursor: pointer;
+        font-size: 0.9rem;
+    }
+
+    .reply-form {
+        margin-top: 10px;
+        display: none;
+    }
+
+    .reply-form textarea {
+        width: 100%;
+        padding: 10px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        margin-bottom: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="recipe-detail">
+    <div class="recipe-header">
+        {% if recipe.image %}
+        <img src="{{ recipe.image.url }}" alt="{{ recipe.title }}">
+        {% elif recipe.image_url %}
+        <img src="{{ recipe.image_url }}" alt="{{ recipe.title }}">
+        {% endif %}
+
+        <h1 class="recipe-title">{{ recipe.title }}</h1>
+
+        <div class="recipe-meta">
+            <span>👤 By {{ recipe.user.username }}</span>
+            <span>⏱️ {{ recipe.total_time }} min</span>
+            <span>🍽️ {{ recipe.servings }} servings</span>
+            <span>👁️ {{ recipe.views_count }} views</span>
+            <span>❤️ {{ recipe.likes_count }} likes</span>
+        </div>
+
+        <p>{{ recipe.description }}</p>
+
+        <div class="recipe-actions">
+            {% if user.is_authenticated %}
+            <button class="btn-action btn-like {% if user_liked %}liked{% endif %}" onclick="toggleLike()">
+                <span id="like-icon">{% if user_liked %}❤️{% else %}🤍{% endif %}</span>
+                <span id="like-count">{{ recipe.likes_count }}</span>
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="recipe-content">
+        <h2>📝 Ingredients</h2>
+        <ul class="ingredients-list">
+            {% for ingredient in recipe.ingredients %}
+            <li>
+                {% if ingredient.amount %}{{ ingredient.amount }} {{ ingredient.unit }}{% endif %}
+                {{ ingredient.name }}
+            </li>
+            {% endfor %}
+        </ul>
+
+        <h2 style="margin-top: 30px;">👨‍🍳 Instructions</h2>
+        <ol class="instructions-list">
+            {% for step in recipe.instructions %}
+            <li>{{ step }}</li>
+            {% endfor %}
+        </ol>
+    </div>
+
+    <div class="comments-section">
+        <h2>💬 Comments</h2>
+
+        {% if user.is_authenticated %}
+        <div style="margin-bottom: 30px;">
+            <textarea id="comment-textarea" rows="3" placeholder="Share your thoughts about this recipe..."
+                style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px;"></textarea>
+            <button onclick="postComment()" class="btn-action"
+                style="background: #667eea; color: white; margin-top: 10px;">Post Comment</button>
+        </div>
+        {% endif %}
+
+        <div id="comments-container">
+            <!-- Comments loaded by JS -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const recipeId = {{ recipe.id|default:"0" }};
+    const isUserRecipe = {{ is_user_recipe|yesno:"true,false" }};
+    let userLiked = {{ user_liked|yesno:"true,false" }};
+
+    async function toggleLike() {
+        const response = await fetch(`/api/user-recipe/${recipeId}/like/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCookie('csrftoken') }
+        });
+        const data = await response.json();
+        if (data.success) {
+            document.getElementById('like-icon').textContent = data.liked ? '❤️' : '🤍';
+            document.getElementById('like-count').textContent = data.likes_count;
+            userLiked = data.liked;
+        }
+    }
+
+    async function loadComments() {
+        const type = isUserRecipe ? 'user' : 'saved';
+        const response = await fetch(`/api/comments/${recipeId}/?type=${type}`);
+        const data = await response.json();
+        if (data.success) {
+            renderComments(data.comments);
+        }
+    }
+
+    function renderComments(comments, container = document.getElementById('comments-container'), isReply = false) {
+        container.innerHTML = '';
+        comments.forEach(comment => {
+            const div = document.createElement('div');
+            div.className = 'comment' + (isReply ? ' reply' : '');
+            div.innerHTML = `
+                    <div class="comment-header">
+                        <span class="comment-author">${comment.user.username}</span>
+                        <span class="comment-time">${formatTime(comment.created_at)}</span>
+                    </div>
+                    <div class="comment-content">${comment.content}</div>
+                    <div class="comment-actions">
+                        <button onclick="likeComment(${comment.id})">${comment.user_liked ? '❤️' : '🤍'} ${comment.likes_count}</button>
+                        {% if user.is_authenticated %}<button onclick="showReplyForm(${comment.id})">Reply</button>{% endif %}
+                    </div>
+                    <div class="reply-form" id="reply-form-${comment.id}">
+                        <textarea placeholder="Write a reply..." rows="2"></textarea>
+                        <button onclick="postReply(${comment.id})" class="btn-action" style="background: #667eea; color: white;">Post Reply</button>
+                        <button onclick="hideReplyForm(${comment.id})" class="btn-action" style="background: #ccc;">Cancel</button>
+                    </div>
+                    <div class="replies-container" id="replies-${comment.id}"></div>
+                `;
+            container.appendChild(div);
+
+            if (comment.replies && comment.replies.length > 0) {
+                renderComments(comment.replies, document.getElementById(`replies-${comment.id}`), true);
+            }
+        });
+    }
+
+    async function postComment() {
+        const content = document.getElementById('comment-textarea').value.trim();
+        if (!content) return;
+
+        const response = await fetch('/api/comment/post/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                recipe_id: recipeId,
+                recipe_type: isUserRecipe ? 'user' : 'saved',
+                content: content
+            })
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            document.getElementById('comment-textarea').value = '';
+            loadComments();
+        }
+    }
+
+    async function postReply(commentId) {
+        const textarea = document.querySelector(`#reply-form-${commentId} textarea`);
+        const content = textarea.value.trim();
+        if (!content) return;
+
+        const response = await fetch('/api/comment/post/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                recipe_id: recipeId,
+                recipe_type: isUserRecipe ? 'user' : 'saved',
+                content: content,
+                parent_id: commentId
+            })
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            hideReplyForm(commentId);
+            loadComments();
+        }
+    }
+
+    async function likeComment(commentId) {
+        const response = await fetch(`/api/comment/${commentId}/like/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCookie('csrftoken') }
+        });
+        if (response.ok) loadComments();
+    }
+
+    function showReplyForm(commentId) {
+        document.getElementById(`reply-form-${commentId}`).style.display = 'block';
+    }
+
+    function hideReplyForm(commentId) {
+        const form = document.getElementById(`reply-form-${commentId}`);
+        form.style.display = 'none';
+        form.querySelector('textarea').value = '';
+    }
+
+    function formatTime(isoString) {
+        const date = new Date(isoString);
+        const now = new Date();
+        const diff = now - date;
+        const minutes = Math.floor(diff / 60000);
+        if (minutes < 1) return 'Just now';
+        if (minutes < 60) return `${minutes}m ago`;
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return `${hours}h ago`;
+        const days = Math.floor(hours / 24);
+        return `${days}d ago`;
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Load comments on page load
+    loadComments();
+</script>
+{% endblock %}
