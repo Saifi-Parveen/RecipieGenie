@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Forum - RecipeGenie{% endblock %}
+
+{% block extra_css %}
+<style>
+    .forum-container {
+        max-width: 1000px;
+        margin: 100px auto 60px;
+        padding: 0 20px;
+    }
+
+    .forum-hero {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 60px 40px;
+        border-radius: 24px;
+        color: white;
+        text-align: center;
+        margin-bottom: 50px;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+    }
+
+    .forum-hero h1 {
+        font-size: 3rem;
+        margin-bottom: 15px;
+    }
+
+    .forum-hero p {
+        font-size: 1.2rem;
+        opacity: 0.9;
+    }
+
+    .section-title {
+        font-size: 1.8rem;
+        margin-bottom: 25px;
+        color: #2d3748;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .category-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(450px, 1fr));
+        gap: 25px;
+        margin-bottom: 60px;
+    }
+
+    .category-card {
+        background: white;
+        padding: 30px;
+        border-radius: 18px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .category-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        border-left: 5px solid #667eea;
+    }
+
+    .category-icon {
+        font-size: 2.5rem;
+        margin-bottom: 15px;
+    }
+
+    .category-name {
+        font-size: 1.5rem;
+        color: #1a202c;
+        margin-bottom: 8px;
+        font-weight: 700;
+    }
+
+    .category-desc {
+        color: #718096;
+        font-size: 1rem;
+        line-height: 1.5;
+        margin-bottom: 20px;
+        flex-grow: 1;
+    }
+
+    .category-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 15px;
+        border-top: 1px solid #edf2f7;
+        font-size: 0.85rem;
+        color: #a0aec0;
+    }
+
+    .recent-list {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .recent-item {
+        background: white;
+        padding: 20px 30px;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .recent-item:hover {
+        background: #f8fafc;
+        transform: translateX(5px);
+    }
+
+    .recent-main h4 {
+        font-size: 1.15rem;
+        color: #2d3748;
+        margin-bottom: 5px;
+    }
+
+    .recent-meta {
+        font-size: 0.85rem;
+        color: #718096;
+    }
+
+    .recent-stats {
+        display: flex;
+        gap: 15px;
+        color: #a0aec0;
+        font-size: 0.9rem;
+    }
+
+    @media (max-width: 768px) {
+        .category-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .forum-hero h1 {
+            font-size: 2.2rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="forum-container">
+    <div class="forum-hero">
+        <h1>💬 Community Forum</h1>
+        <p>The place where food lovers talk shop. Ask, share, and inspire.</p>
+    </div>
+
+    <h2 class="section-title">📦 Discussion Categories</h2>
+    <div class="category-grid">
+        {% for category in categories %}
+        <a href="/forum/category/{{ category.id }}/" class="category-card"
+            style="text-decoration: none; color: inherit;">
+            <div>
+                <div class="category-icon">{{ category.icon|default:"📂" }}</div>
+                <h3 class="category-name">{{ category.name|striptags }}</h3>
+                <p class="category-desc">{{ category.description }}</p>
+            </div>
+            <div class="category-footer">
+                <span>📑 {{ category.threads_count }} Topics</span>
+                <span>💬 {{ category.posts_count }} Replies</span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+
+    {% if recent_threads %}
+    <h2 class="section-title">📌 Recent Activity</h2>
+    <div class="recent-list">
+        {% for thread in recent_threads %}
+        <a href="/forum/thread/{{ thread.id }}/" class="recent-item" style="text-decoration: none; color: inherit;">
+            <div class="recent-main">
+                <h4>{{ thread.title }}</h4>
+                <div class="recent-meta">
+                    by <strong>{{ thread.user.username }}</strong> in <span style="color: #667eea;">{{ thread.category.name|striptags }}</span> • {{ thread.created_at|date:"M d, Y" }}
+                </div>
+            </div>
+            <div class="recent-stats">
+                <span>💬 {{ thread.replies_count }}</span>
+                <span>👁️ {{ thread.views_count }}</span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

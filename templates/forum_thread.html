@@ -1,0 +1,376 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ thread.title }} - Forum{% endblock %}
+
+{% block extra_css %}
+<style>
+    .thread-container {
+        max-width: 900px;
+        margin: 80px auto 40px;
+        padding: 20px;
+    }
+
+    .breadcrumb {
+        margin-bottom: 20px;
+        color: #666;
+        font-size: 0.9rem;
+    }
+
+    .breadcrumb a {
+        color: #667eea;
+        text-decoration: none;
+    }
+
+    .thread-header {
+        background: white;
+        padding: 35px;
+        border-radius: 15px;
+        margin-bottom: 25px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .post {
+        background: white;
+        padding: 25px;
+        margin-bottom: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        transition: transform 0.2s;
+    }
+
+    .post:hover {
+        transform: translateY(-2px);
+    }
+
+    .post-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 15px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    .post-author {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+    }
+
+    .post-date {
+        color: #999;
+        font-size: 0.85rem;
+    }
+
+    .post-content {
+        line-height: 1.6;
+        color: #333;
+        margin-bottom: 15px;
+    }
+
+    .post-actions {
+        display: flex;
+        gap: 20px;
+        border-top: 1px solid #f9f9f9;
+        padding-top: 12px;
+        align-items: center;
+    }
+
+    .btn-action {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: #666;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        transition: color 0.2s;
+    }
+
+    .btn-action:hover {
+        color: #667eea;
+    }
+
+    .btn-like.liked {
+        color: #ff4d4d;
+    }
+
+    .btn-delete:hover {
+        color: #b91c1c;
+    }
+
+    .reply-form {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        margin-top: 40px;
+        box-shadow: 0 8px 30px rgba(102, 126, 234, 0.15);
+    }
+
+    .reply-form h3 {
+        margin-bottom: 20px;
+    }
+
+    .reply-form textarea {
+        width: 100%;
+        padding: 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        font-size: 1rem;
+        min-height: 120px;
+        transition: border-color 0.3s;
+    }
+
+    .reply-form textarea:focus {
+        outline: none;
+        border-color: #667eea;
+    }
+
+    .btn-submit {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 12px 30px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .management-controls {
+        display: flex;
+        gap: 10px;
+    }
+
+    .badge-locked {
+        background: #ffe2e2;
+        color: #b91c1c;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="thread-container">
+    <div class="breadcrumb">
+        <a href="/forum/">Forum</a> /
+        <a href="/forum/category/{{ thread.category.id }}/">{{ thread.category.name }}</a> /
+        <span>{{ thread.title }}</span>
+    </div>
+
+    <div class="thread-header">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+            <h1 style="font-size: 2rem;">{{ thread.title }}</h1>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                {% if thread.is_locked %}
+                <span class="badge-locked">🔒 Locked</span>
+                {% endif %}
+                {% if user == thread.user or user.is_staff %}
+                <div class="management-controls">
+                    <a href="{% url 'edit_thread' thread.id %}" class="btn-action" style="text-decoration: none;">✏️
+                        Edit</a>
+                    <button onclick="deleteThread({{ thread.id|stringformat:'d' }})" class="btn-action btn-delete">🗑️
+                        Delete</button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        <div style="font-size: 0.9rem; color: #666; margin-bottom: 20px;">
+            👤 Posted by <strong>{{ thread.user.username }}</strong> • 📅 {{ thread.created_at|date:"M d, Y H:i" }}
+        </div>
+        <div class="post-content" style="font-size: 1.1rem;">{{ thread.content }}</div>
+    </div>
+
+    <div class="posts-list">
+        {% for post in posts %}
+        <div class="post" id="post-{{ post.id }}">
+            <div class="post-header">
+                <div class="post-author">
+                    <span style="font-size: 1.2rem;">👨‍🍳</span>
+                    <strong>{{ post.user.username }}</strong>
+                </div>
+                <span class="post-date">{{ post.created_at|date:"M d, Y H:i" }}</span>
+            </div>
+
+            <div id="post-content-inner-{{ post.id }}" class="post-content">
+                {{ post.content }}
+            </div>
+
+            <div class="post-actions">
+                {% if user.is_authenticated %}
+                <button onclick="likePost({{ post.id|stringformat:'d' }})"
+                    class="btn-action btn-like {% if post.id in user_liked_posts %}liked{% endif %}">
+                    {% if post.id in user_liked_posts %}❤️{% else %}🤍{% endif %}
+                    <span id="like-count-{{ post.id }}">{{ post.likes_count }}</span>
+                </button>
+                {% endif %}
+
+                {% if user == post.user or user.is_staff %}
+                <button onclick="showEditPost({{ post.id|stringformat:'d' }})" class="btn-action">✏️ Edit</button>
+                <button onclick="deletePost({{ post.id|stringformat:'d' }})" class="btn-action btn-delete">🗑️
+                    Delete</button>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if posts.has_other_pages %}
+    <div class="pagination" style="display: flex; justify-content: center; margin-top: 30px; gap: 10px;">
+        {% if posts.has_previous %}
+        <a href="?page={{ posts.previous_page_number }}"
+            style="padding: 8px 16px; background: white; border-radius: 6px; text-decoration: none; color: #667eea; border: 1px solid #667eea;">Previous</a>
+        {% endif %}
+        <span style="padding: 8px 16px; color: #666;">Page {{ posts.number }} of {{ posts.paginator.num_pages }}</span>
+        {% if posts.has_next %}
+        <a href="?page={{ posts.next_page_number }}"
+            style="padding: 8px 16px; background: white; border-radius: 6px; text-decoration: none; color: #667eea; border: 1px solid #667eea;">Next</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if user.is_authenticated and not thread.is_locked %}
+    <div class="reply-form">
+        <h3>💬 Join the Discussion</h3>
+        <textarea id="reply-content" placeholder="Type your reply here..."></textarea>
+        <button onclick="postReply()" id="btn-post-reply" class="btn-submit">Post Reply</button>
+    </div>
+    {% elif not user.is_authenticated %}
+    <div style="text-align: center; margin-top: 40px; padding: 30px; background: #f8fafc; border-radius: 12px;">
+        <p style="color: #64748b;">Want to join the conversation?</p>
+        <a href="/login/" class="btn-submit"
+            style="display: inline-block; margin-top: 15px; text-decoration: none;">Login to Reply</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    async function postReply() {
+        const content = document.getElementById('reply-content').value.trim();
+        if (!content) return;
+
+        const btn = document.getElementById('btn-post-reply');
+        btn.disabled = true;
+        btn.innerText = 'Posting...';
+
+        try {
+            const response = await fetch('/forum/thread/{{ thread.id }}/reply/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ content })
+            });
+
+            if (response.ok) {
+                location.reload();
+            } else {
+                const data = await response.json();
+                alert(data.error || 'Failed to post reply');
+                btn.disabled = false;
+                btn.innerText = 'Post Reply';
+            }
+        } catch (err) {
+            alert('Network error');
+            btn.disabled = false;
+            btn.innerText = 'Post Reply';
+        }
+    }
+
+    async function likePost(postId) {
+        const response = await fetch(`/forum/post/${postId}/like/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCookie('csrftoken') }
+        });
+        if (response.ok) {
+            const data = await response.json();
+            location.reload(); // Simple reload for now to show correct state
+        }
+    }
+
+    async function deleteThread(id) {
+        if (!confirm('Are you sure you want to delete this thread? This action cannot be undone.')) return;
+        const response = await fetch(`/forum/thread/${id}/delete/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCookie('csrftoken') }
+        });
+        if (response.ok) {
+            window.location.href = '/forum/category/{{ thread.category.id }}/';
+        }
+    }
+
+    async function deletePost(id) {
+        if (!confirm('Delete this reply?')) return;
+        const response = await fetch(`/forum/post/${id}/delete/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCookie('csrftoken') }
+        });
+        if (response.ok) {
+            location.reload();
+        }
+    }
+
+    function showEditPost(id) {
+        const container = document.getElementById(`post-content-inner-${id}`);
+        const originalContent = container.innerText.trim();
+        container.innerHTML = `
+                <textarea id="edit-post-input-${id}" style="width: 100%; padding: 12px; border: 2px solid #667eea; border-radius: 8px; margin-top: 10px; font-family: inherit; font-size: 1rem;">${originalContent}</textarea>
+                <div style="margin-top: 10px; display: flex; gap: 10px;">
+                    <button onclick="saveEditPost(${id})" style="background: #667eea; color: white; padding: 6px 18px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">Save</button>
+                    <button onclick="location.reload()" style="background: #e5e7eb; color: #374151; padding: 6px 18px; border: none; border-radius: 6px; cursor: pointer;">Cancel</button>
+                </div>
+            `;
+        container.querySelector('textarea').focus();
+    }
+
+    async function saveEditPost(id) {
+        const content = document.getElementById(`edit-post-input-${id}`).value.trim();
+        if (!content) return;
+
+        const response = await fetch(`/forum/post/${id}/edit/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ content })
+        });
+
+        if (response.ok) {
+            location.reload();
+        } else {
+            alert('Failed to save changes');
+        }
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

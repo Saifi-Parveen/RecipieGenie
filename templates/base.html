@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}RecipeGenie - Turn Your Fridge Into a Feast{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/premium.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body data-user-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}">
+    {% csrf_token %}
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <a href="/" style="text-decoration: none;">
+                    <h1>🧞‍♂️ RecipeGenie</h1>
+                </a>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="/" id="nav-home">Home</a></li>
+                <li><a href="/community/" id="nav-community">Community</a></li>
+                <li><a href="/forum/" id="nav-forum">Forum</a></li>
+                {% if user.is_authenticated %}
+                <li><a href="/create-recipe/" id="nav-create">Create Recipe</a></li>
+                <li><a href="/profile/" id="nav-profile">My Recipes</a></li>
+                <li class="notification-container">
+                    <div id="notification-bell">🔔<span id="notif-count">0</span></div>
+                    <div id="notif-dropdown"></div>
+                </li>
+                {% if user.is_staff %}
+                <li><a href="/moderation/" id="nav-moderation">Moderation</a></li>
+                <li><a href="/admin/" id="nav-admin">Admin</a></li>
+                {% endif %}
+                <li><a href="/logout/" id="nav-logout">Logout</a></li>
+                {% else %}
+                <li><a href="/login/" class="btn-nav" id="nav-login">Login</a></li>
+                <li><a href="/register/" class="btn-nav" id="nav-register"
+                        style="background: var(--primary); border: none;">Sign Up</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer
+        style="background: white; padding: 2rem; text-align: center; margin-top: 4rem; border-top: 1px solid var(--border);">
+        <p style="color: var(--text-light);">
+            Made with ❤️ by RecipeGenie | Powered by Spoonacular API
+        </p>
+    </footer>
+
+    <script src="{% static 'js/app.js' %}"></script>
+    {% if user.is_authenticated %}
+    <script src="{% static 'js/features.js' %}"></script>
+    <script src="{% static 'js/notifications.js' %}"></script>
+    {% endif %}
+
+    <script>
+        // Active link highlighting
+        document.addEventListener('DOMContentLoaded', function () {
+            const currentPath = window.location.pathname;
+            const navLinks = {
+                '/': 'nav-home',
+                '/community/': 'nav-community',
+                '/forum/': 'nav-forum',
+                '/create-recipe/': 'nav-create',
+                '/profile/': 'nav-profile',
+                '/moderation/': 'nav-moderation',
+                '/admin/': 'nav-admin',
+                '/login/': 'nav-login',
+                '/register/': 'nav-register'
+            };
+
+            for (const [path, id] of Object.entries(navLinks)) {
+                if (currentPath === path || (path !== '/' && currentPath.startsWith(path))) {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.add('active');
+                }
+            }
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

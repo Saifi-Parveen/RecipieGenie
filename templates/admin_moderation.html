@@ -1,0 +1,356 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Moderation Dashboard - RecipeGenie{% endblock %}
+
+{% block extra_css %}
+<style>
+    .moderation-container {
+        max-width: 1200px;
+        margin: 80px auto 40px;
+        padding: 20px;
+    }
+
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        background: white;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .status-tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 30px;
+        overflow-x: auto;
+        padding-bottom: 10px;
+    }
+
+    .status-tab {
+        padding: 10px 20px;
+        background: white;
+        border-radius: 30px;
+        text-decoration: none;
+        color: #666;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.3s;
+        white-space: nowrap;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    }
+
+    .status-tab:hover {
+        transform: translateY(-2px);
+    }
+
+    .status-tab.active {
+        background: #667eea;
+        color: white;
+    }
+
+    .status-count {
+        background: rgba(0, 0, 0, 0.1);
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 0.8rem;
+    }
+
+    .recipe-list {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .review-card {
+        background: white;
+        border-radius: 15px;
+        overflow: hidden;
+        display: flex;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s;
+    }
+
+    .review-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.2);
+    }
+
+    .review-image {
+        width: 300px;
+        height: 250px;
+        object-fit: cover;
+    }
+
+    .review-content {
+        padding: 25px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .review-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 15px;
+    }
+
+    .review-meta {
+        color: #666;
+        font-size: 0.9rem;
+        margin-bottom: 15px;
+        display: flex;
+        gap: 15px;
+    }
+
+    .review-actions {
+        margin-top: auto;
+        display: flex;
+        gap: 15px;
+        justify-content: flex-end;
+        padding-top: 20px;
+        border-top: 1px solid #f0f0f0;
+    }
+
+    .btn-review {
+        padding: 8px 20px;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+
+    .btn-approve {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .btn-reject {
+        background: #f8d7da;
+        color: #721c24;
+    }
+
+    .btn-feature {
+        background: #fff3cd;
+        color: #856404;
+    }
+
+    /* Modal */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+    }
+
+    .modal {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        width: 100%;
+        max-width: 500px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal textarea {
+        width: 100%;
+        margin: 15px 0;
+        padding: 10px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="moderation-container">
+    <div class="dashboard-header">
+        <div>
+            <h1>Recipe Moderation</h1>
+            <p>Review and manage user-submitted recipes</p>
+        </div>
+    </div>
+
+    <div class="status-tabs">
+        <a href="?status=pending" class="status-tab {% if current_status == 'pending' %}active{% endif %}">
+            ⏳ Pending <span class="status-count">{{ pending_count }}</span>
+        </a>
+        <a href="?status=approved" class="status-tab {% if current_status == 'approved' %}active{% endif %}">
+            ✅ Approved <span class="status-count">{{ approved_count }}</span>
+        </a>
+        <a href="?status=rejected" class="status-tab {% if current_status == 'rejected' %}active{% endif %}">
+            ❌ Rejected <span class="status-count">{{ rejected_count }}</span>
+        </a>
+        <a href="?status=featured" class="status-tab {% if current_status == 'featured' %}active{% endif %}">
+            ⭐ Featured <span class="status-count">{{ featured_count }}</span>
+        </a>
+    </div>
+
+    <div class="recipe-list">
+        {% for recipe in recipes %}
+        <div class="review-card" id="card-{{ recipe.id }}">
+            {% if recipe.image %}
+            <img src="{{ recipe.image.url }}" class="review-image" alt="{{ recipe.title }}">
+            {% else %}
+            <div class="review-image"
+                style="background: #eee; display: flex; align-items: center; justify-content: center;">No Image
+            </div>
+            {% endif %}
+
+            <div class="review-content">
+                <div class="review-header">
+                    <h2>{{ recipe.title }}</h2>
+                    <a href="/user-recipe/{{ recipe.id }}/" target="_blank" style="color: #667eea;">View Full Recipe
+                        ↗</a>
+                </div>
+
+                <div class="review-meta">
+                    <span>👤 {{ recipe.user.username }}</span>
+                    <span>📅 {{ recipe.created_at|date:"M d, Y" }}</span>
+                    <span>⏱️ {{ recipe.prep_time }}m prep + {{ recipe.cook_time }}m cook</span>
+                </div>
+
+                <p>{{ recipe.description|truncatewords:30 }}</p>
+
+                {% if recipe.admin_notes %}
+                <div style="margin-top: 10px; color: #721c24; background: #f8d7da; padding: 10px; border-radius: 8px;">
+                    <strong>Admin Notes:</strong> {{ recipe.admin_notes }}
+                </div>
+                {% endif %}
+
+                <div class="review-actions">
+                    {% if current_status == 'pending' or current_status == 'rejected' %}
+                    <button class="btn-review btn-approve" onclick="approveRecipe({{ recipe.id }})">Approve</button>
+                    {% endif %}
+
+                    {% if current_status == 'pending' or current_status == 'approved' or current_status == 'featured' %}
+                    <button class="btn-review btn-reject" onclick="openRejectModal({{ recipe.id }})">Reject</button>
+                    {% endif %}
+
+                    {% if current_status == 'approved' %}
+                    <button class="btn-review btn-feature" onclick="featureRecipe({{ recipe.id }})">Feature</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div style="text-align: center; padding: 50px; color: #999;">
+            <h3>No recipes found with this status</h3>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal-overlay" id="reject-modal">
+    <div class="modal">
+        <h2>Reject Recipe</h2>
+        <p>Please provide a reason for rejecting this recipe:</p>
+        <textarea id="reject-reason" rows="4" placeholder="e.g., Image unclear, incomplete instructions..."></textarea>
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button class="btn-review" onclick="closeRejectModal()" style="background: #eee;">Cancel</button>
+            <button class="btn-review btn-reject" onclick="confirmReject()">Reject Recipe</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentRecipeId = null;
+
+    async function approveRecipe(id) {
+        if (!confirm('Approve this recipe?')) return;
+
+        const response = await fetch(`/moderation/approve/${id}/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCookie('csrftoken') }
+        });
+
+        if (response.ok) {
+            document.getElementById(`card-${id}`).remove();
+            updateCounts();
+        }
+    }
+
+    async function featureRecipe(id) {
+        if (!confirm('Mark this recipe as featured?')) return;
+
+        const response = await fetch(`/moderation/feature/${id}/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCookie('csrftoken') }
+        });
+
+        if (response.ok) {
+            document.getElementById(`card-${id}`).remove();
+            updateCounts();
+        }
+    }
+
+    function openRejectModal(id) {
+        currentRecipeId = id;
+        document.getElementById('reject-modal').style.display = 'flex';
+    }
+
+    function closeRejectModal() {
+        document.getElementById('reject-modal').style.display = 'none';
+        document.getElementById('reject-reason').value = '';
+        currentRecipeId = null;
+    }
+
+    async function confirmReject() {
+        const reason = document.getElementById('reject-reason').value;
+        if (!reason) {
+            alert('Please provide a reason');
+            return;
+        }
+
+        const response = await fetch(`/moderation/reject/${currentRecipeId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ admin_notes: reason })
+        });
+
+        if (response.ok) {
+            document.getElementById(`card-${currentRecipeId}`).remove();
+            closeRejectModal();
+            updateCounts();
+        }
+    }
+
+    function updateCounts() {
+        location.reload();
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

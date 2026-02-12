@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Community Recipes - RecipeGenie{% endblock %}
+
+{% block extra_css %}
+<style>
+    .community-container {
+        max-width: 1200px;
+        margin: 80px auto 40px;
+        padding: 20px;
+    }
+
+    .page-header {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .page-header h1 {
+        font-size: 2.5rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 10px;
+    }
+
+    .filters-bar {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        padding: 20px;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .filters-bar select {
+        padding: 10px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.3s;
+        flex: 1;
+        min-width: 150px;
+    }
+
+    .filters-bar select:focus {
+        border-color: #667eea;
+        outline: none;
+    }
+
+    .recipe-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 25px;
+        margin-bottom: 40px;
+    }
+
+    .recipe-card {
+        background: white;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+
+    .recipe-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+    }
+
+    .recipe-card img {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+    }
+
+    .recipe-info {
+        padding: 20px;
+    }
+
+    .recipe-info h3 {
+        margin: 0 0 10px 0;
+        font-size: 1.3rem;
+        color: #333;
+    }
+
+    .recipe-author {
+        color: #666;
+        font-size: 0.9rem;
+        margin-bottom: 10px;
+    }
+
+    .recipe-stats {
+        display: flex;
+        gap: 15px;
+        color: #999;
+        font-size: 0.9rem;
+    }
+
+    .recipe-stats span {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-bottom: 10px;
+    }
+
+    .badge.featured {
+        background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+        color: #333;
+    }
+
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 15px;
+        margin-top: 40px;
+    }
+
+    .pagination a {
+        padding: 10px 20px;
+        background: white;
+        border: 2px solid #667eea;
+        color: #667eea;
+        text-decoration: none;
+        border-radius: 8px;
+        transition: all 0.3s;
+    }
+
+    .pagination a:hover {
+        background: #667eea;
+        color: white;
+    }
+
+    .pagination span {
+        color: #666;
+    }
+
+    .no-recipes {
+        text-align: center;
+        padding: 60px 20px;
+        color: #999;
+    }
+
+    .no-recipes h2 {
+        font-size: 2rem;
+        margin-bottom: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="community-container">
+    <div class="page-header">
+        <h1>👨‍🍳 Community Recipes</h1>
+        <p>Discover amazing recipes created by our community</p>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-bar">
+        <select id="filter-category" onchange="applyFilters()">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+            <option value="{{ cat.name }}" {% if cat.is_selected %}selected{% endif %}>
+                {{ cat.display_name }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <select id="filter-cuisine" onchange="applyFilters()">
+            <option value="">All Cuisines</option>
+            {% for cuisine in cuisines %}
+            <option value="{{ cuisine.name }}" {% if cuisine.is_selected %}selected{% endif %}>
+                {{ cuisine.display_name }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <select id="filter-difficulty" onchange="applyFilters()">
+            <option value="">All Difficulties</option>
+            {% for diff in difficulties %}
+            <option value="{{ diff.name }}" {% if diff.selected %}selected{% endif %}>
+                {{ diff.display }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <select id="sort-by" onchange="applyFilters()">
+            {% for opt in sort_options %}
+            <option value="{{ opt.name }}" {% if opt.selected %}selected{% endif %}>
+                {{ opt.display }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Recipe Grid -->
+    {% if recipes %}
+    <div class="recipe-grid">
+        {% for recipe in recipes %}
+        <a href="/user-recipe/{{ recipe.id }}/" class="recipe-card"
+            style="display: block; text-decoration: none; color: inherit;">
+            {% if recipe.image %}
+            <img src="{{ recipe.image.url }}" alt="{{ recipe.title }}">
+            {% elif recipe.image_url %}
+            <img src="{{ recipe.image_url }}" alt="{{ recipe.title }}">
+            {% else %}
+            <img src="{% static 'images/placeholder-recipe.jpg' %}" alt="{{ recipe.title }}">
+            {% endif %}
+
+            <div class="recipe-info">
+                {% if recipe.verification_status == 'featured' %}
+                <span class="badge featured">⭐ Featured</span>
+                {% endif %}
+
+                <h3>{{ recipe.title }}</h3>
+                <p class="recipe-author">by {{ recipe.user.username }}</p>
+
+                <div class="recipe-stats">
+                    <span title="Views">👁️ {{ recipe.views_count }}</span>
+                    <span title="Likes">❤️ {{ recipe.likes_count }}</span>
+                    <span title="Comments">💬 {{ recipe.comments_count }}</span>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if recipes.has_other_pages %}
+    <div class="pagination">
+        {% if recipes.has_previous %}
+        <a
+            href="?page={{ recipes.previous_page_number }}&category={{ current_category }}&cuisine={{ current_cuisine }}&difficulty={{ current_difficulty }}&sort={{ current_sort }}">←
+            Previous</a>
+        {% endif %}
+
+        <span>Page {{ recipes.number }} of {{ recipes.paginator.num_pages }}</span>
+
+        {% if recipes.has_next %}
+        <a
+            href="?page={{ recipes.next_page_number }}&category={{ current_category }}&cuisine={{ current_cuisine }}&difficulty={{ current_difficulty }}&sort={{ current_sort }}">Next
+            →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="no-recipes">
+        <h2>🍳 No recipes found</h2>
+        <p>Be the first to share a recipe with the community!</p>
+        <a href="/create-recipe/" class="btn-primary"
+            style="display: inline-block; margin-top: 20px; padding: 12px 30px; text-decoration: none;">
+            Create Recipe
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function applyFilters() {
+        const category = document.getElementById('filter-category').value;
+        const cuisine = document.getElementById('filter-cuisine').value;
+        const difficulty = document.getElementById('filter-difficulty').value;
+        const sort = document.getElementById('sort-by').value;
+
+        const params = new URLSearchParams();
+        if (category) params.set('category', category);
+        if (cuisine) params.set('cuisine', cuisine);
+        if (difficulty) params.set('difficulty', difficulty);
+        if (sort) params.set('sort', sort);
+
+        window.location.href = '/community/?' + params.toString();
+    }
+</script>
+{% endblock %}

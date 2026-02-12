@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="hero-content">
+        <h1>✨ Turn Your Fridge Into a Feast</h1>
+        <p>Enter your ingredients and discover amazing recipes instantly</p>
+
+        <!-- Search Form -->
+        <form id="search-form" class="search-form">
+            {% csrf_token %}
+            <input type="text" id="ingredients-input" class="search-input" placeholder="e.g., chicken, tomatoes, garlic"
+                required>
+            <button type="submit" class="btn-primary">
+                🔍 Find Recipes
+            </button>
+        </form>
+    </div>
+</section>
+
+<!-- Category Filters -->
+<div class="category-filters" id="category-filters">
+    <!-- Dynamically loaded -->
+</div>
+
+<!-- Cuisine Filters -->
+<div class="cuisine-filters" id="cuisine-filters">
+    <!-- Dynamically loaded -->
+</div>
+
+<!-- Quick Access Features -->
+{% if user.is_authenticated %}
+<div style="max-width: 1200px; margin: 2rem auto; padding: 0 1.5rem;">
+    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        <button onclick="viewMealPlanner()" class="btn-nav" style="padding: 0.75rem 1.5rem;">
+            📅 Meal Planner
+        </button>
+        <button onclick="viewCollections()" class="btn-nav" style="padding: 0.75rem 1.5rem;">
+            📚 Collections
+        </button>
+        <button onclick="viewShoppingList()" class="btn-nav" style="padding: 0.75rem 1.5rem;">
+            🛒 Shopping List
+        </button>
+    </div>
+</div>
+{% endif %}
+
+<!-- Recipes Section -->
+<section id="recipes" class="recipes-section">
+    <h2 class="text-center">Delicious Recipes</h2>
+    <div class="recipes-grid" id="recipes-grid">
+        <div class="text-center" style="grid-column: 1/-1; padding: 3rem;">
+            <p style="font-size: 1.5rem; color: var(--text-light);">
+                👨‍🍳 Enter ingredients above to discover recipes
+            </p>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Existing script content if any
+</script>
+{% endblock %}

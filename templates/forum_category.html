@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ category.name|striptags }} - Forum{% endblock %}
+
+{% block extra_css %}
+<style>
+    .category-container {
+        max-width: 1000px;
+        margin: 80px auto 40px;
+        padding: 20px;
+    }
+
+    .breadcrumb {
+        margin-bottom: 20px;
+        color: #666;
+        font-size: 0.9rem;
+    }
+
+    .breadcrumb a {
+        color: #667eea;
+        text-decoration: none;
+    }
+
+    .thread-card {
+        background: white;
+        padding: 25px;
+        margin-bottom: 15px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .thread-card:hover {
+        transform: translateX(5px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
+    }
+
+    .thread-main {
+        flex: 1;
+    }
+
+    .thread-title {
+        font-size: 1.25rem;
+        color: #333;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .thread-meta {
+        display: flex;
+        gap: 20px;
+        color: #666;
+        font-size: 0.85rem;
+    }
+
+    .thread-stats {
+        display: flex;
+        gap: 15px;
+        color: #999;
+        font-size: 0.9rem;
+        text-align: right;
+    }
+
+    .stat-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-width: 60px;
+    }
+
+    .stat-value {
+        font-weight: 700;
+        color: #333;
+    }
+
+    .stat-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+    }
+
+    .pin-badge {
+        background: #ffed4a;
+        color: #856404;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .btn-new-thread {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 12px 24px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: 600;
+        transition: transform 0.2s, box-shadow 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .btn-new-thread:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="category-container">
+    <div class="breadcrumb">
+        <a href="/forum/">Forum</a> /
+        <span>{{ category.name|striptags }}</span>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px;">
+        <div>
+            <h1 style="font-size: 2.2rem; margin-bottom: 10px;">{{ category.icon }} {{ category.name|striptags }}</h1>
+            <p style="color: #666; font-size: 1.1rem;">{{ category.description }}</p>
+        </div>
+        {% if user.is_authenticated %}
+        <a href="/forum/category/{{ category.id }}/create/" class="btn-new-thread">
+            <span>➕</span> New Discussion
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="thread-list">
+        {% for thread in threads %}
+        <a href="/forum/thread/{{ thread.id }}/" class="thread-card" style="text-decoration: none; color: inherit;">
+            <div class="thread-main">
+                <h3 class="thread-title">
+                    {% if thread.is_pinned %}<span class="pin-badge">Pinned</span>{% endif %}
+                    {{ thread.title }}
+                </h3>
+                <div class="thread-meta">
+                    <span>👤 {{ thread.user.username }}</span>
+                    <span>📅 {{ thread.created_at|date:"M d, Y" }}</span>
+                    {% if thread.last_post_by %}
+                    <span>💬 Last by {{ thread.last_post_by.username }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="thread-stats">
+                <div class="stat-item">
+                    <span class="stat-value">{{ thread.replies_count }}</span>
+                    <span class="stat-label">Replies</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">{{ thread.views_count }}</span>
+                    <span class="stat-label">Views</span>
+                </div>
+            </div>
+        </a>
+        {% empty %}
+        <div
+            style="text-align: center; background: white; padding: 60px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
+            <span style="font-size: 3rem;">🏜️</span>
+            <h2 style="margin-top: 20px;">No discussions yet</h2>
+            <p style="color: #666; margin-bottom: 25px;">Be the first to start a conversation in this category!</p>
+            {% if user.is_authenticated %}
+            <a href="/forum/category/{{ category.id }}/create/" class="btn-new-thread">Start First Thread</a>
+            {% else %}
+            <a href="/login/" class="btn-new-thread">Login to Post</a>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if threads.has_other_pages %}
+    <div class="pagination" style="display: flex; justify-content: center; margin-top: 40px; gap: 10px;">
+        {% if threads.has_previous %}
+        <a href="?page={{ threads.previous_page_number }}"
+            style="padding: 10px 20px; background: white; border-radius: 8px; text-decoration: none; color: #667eea; border: 1px solid #667eea;">Previous</a>
+        {% endif %}
+        <span style="padding: 10px 20px; color: #666;">Page {{ threads.number }} of {{ threads.paginator.num_pages }}</span>
+        {% if threads.has_next %}
+        <a href="?page={{ threads.next_page_number }}"
+            style="padding: 10px 20px; background: white; border-radius: 8px; text-decoration: none; color: #667eea; border: 1px solid #667eea;">Next</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+<h1>Test</h1>
+<p>User: {{ user.username }}</p>
+{% for saved in saved_recipes %}
+<p>{{ saved.title }}</p>
+<p>ID: {{ saved.recipe_data.id }}</p>
+<p>Image: {{ saved.recipe_data.image }}</p>
+<p>Created: {{ saved.created_at|date:"M d, Y" }}</p>
+<button onclick="viewRecipeDetails({{ saved.recipe_data.id|default:0 }})">Details</button>
+{% endfor %}
